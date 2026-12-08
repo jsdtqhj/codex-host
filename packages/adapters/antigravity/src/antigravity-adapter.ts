@@ -902,7 +902,10 @@ export class AntigravitySession implements HarnessSession {
       this.#availableModels,
     );
     if (!effective.effectiveModel && opened.models?.currentModelId) {
-      const current = splitAntigravityModelAndEffort(opened.models.currentModelId);
+      const current = splitAntigravityModelAndEffort(
+        opened.models.currentModelId,
+        this.#availableModels,
+      );
       effective.effectiveModel = current.modelRef;
       if (current.effort) effective.effectiveThinkingOptionId = current.effort;
     }

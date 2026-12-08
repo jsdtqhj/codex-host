@@ -372,6 +372,35 @@ describe("Antigravity ACP Session", () => {
       }),
     );
   });
+  it.each([
+    { ids: ["single-at@medium"], expectedModel: "single-at@medium", expectedThinking: undefined },
+    {
+      ids: ["single-at@medium", "other"],
+      expectedModel: "single-at@medium",
+      expectedThinking: undefined,
+    },
+    { ids: ["group@high", "group@low"], expectedModel: "group", expectedThinking: "high" },
+  ])(
+    "reports $expectedModel on first Turn without a model config option ($ids)",
+    async ({ ids, expectedModel, expectedThinking }) => {
+      const { adapter, transports } = fixture({}, (transport) => {
+        transport.config = [];
+        transport.availableModels = ids.map((modelId) => ({ modelId, name: modelId }));
+      });
+      const { session, outputs } = await sessionOf(
+        await adapter.open({ kind: "create", cwd: process.cwd() }),
+      );
+      const transport = await start(session, transports);
+      expect(session.initialState.effectiveModel).toEqual(model(expectedModel));
+      expect(session.initialState.effectiveThinkingOptionId).toBe(expectedThinking);
+      expect(events(outputs)).toContainEqual({
+        type: "session.state.changed",
+        state: session.initialState,
+      });
+      transport.result.resolve({ stopReason: "end_turn" });
+      await completed(outputs);
+    },
+  );
   it("reconciles effort-suffixed and single-variant ACP model IDs", async () => {
     const { adapter, transports } = fixture();
     const { session } = await sessionOf(

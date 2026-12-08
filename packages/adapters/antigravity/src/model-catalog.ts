@@ -482,13 +482,24 @@ function safeSplitAntigravityModelAndEffort(rawModelId: string):
   return { modelRef: parsed.data };
 }
 
-export function splitAntigravityModelAndEffort(rawModelId: string): {
+export function splitAntigravityModelAndEffort(
+  rawModelId: string,
+  availableModels?: readonly AntigravityAcpAvailableModel[],
+): {
   modelRef: HarnessModelRef;
   effort?: HarnessThinkingOptionId;
 } {
-  const parsed = safeSplitAntigravityModelAndEffort(rawModelId);
-  if (parsed) return parsed;
-  return { modelRef: harnessModelRefSchema.parse({ id: rawModelId.trim() }) };
+  const id = rawModelId.trim();
+  const parsed = safeSplitAntigravityModelAndEffort(id);
+  if (
+    parsed?.effort &&
+    availableModels &&
+    groupAvailableModels(availableModels).some(({ canonicalId }) => canonicalId.trim() === id)
+  ) {
+    // The full ID is a catalog model in its own right, even though it ends in an effort name.
+    return { modelRef: harnessModelRefSchema.parse({ id }) };
+  }
+  return parsed ?? { modelRef: harnessModelRefSchema.parse({ id }) };
 }
 
 /**
